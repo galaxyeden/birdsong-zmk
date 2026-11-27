@@ -21,9 +21,6 @@ menu "Basic Keyboard Setup"
 config ZMK_KEYBOARD_NAME
     string "Keyboard Name"
 
-config USB_DEVICE_PRODUCT
-    default ZMK_KEYBOARD_NAME
-
 config BT_DEVICE_NAME
     default ZMK_KEYBOARD_NAME
 
@@ -104,27 +101,58 @@ menu "Output Types"
 config ZMK_USB
     bool "USB"
     depends on (!ZMK_SPLIT || (ZMK_SPLIT && ZMK_SPLIT_ROLE_CENTRAL))
-    select USB
-    select USB_DEVICE_STACK
-    select USB_DEVICE_HID
+    select USB_DEVICE_STACK_NEXT
+    select USBD_HID_SUPPORT
 
 config ZMK_USB_BOOT
     bool "USB Boot Protocol Support"
     depends on ZMK_USB
-    select USB_HID_BOOT_PROTOCOL
-
-config USB_DEVICE_INITIALIZE_AT_BOOT
-    default n
+    default y if $(dt_node_str_prop_equals,$(dt_nodelabel_path,zmk_usb_hid),protocol-code,keyboard)
+    help
+      Enable support for the HID boot keyboard protocol. The boot interface
+      itself is advertised through devicetree, so this also requires
+      `protocol-code = "keyboard";` on the `&zmk_usb_hid` node.
 
 if ZMK_USB
 
-config USB_NUMOF_EP_WRITE_RETRIES
-    default 10
+config ZMK_USB_VID
+    hex "USB Vendor ID"
 
-config USB_HID_POLL_INTERVAL_MS
-    default 1
+config ZMK_USB_PID
+    hex "USB Product ID"
+
+config ZMK_USB_MANUFACTURER
+    string "USB manufacturer string"
+
+config ZMK_USB_PRODUCT
+    string "USB product string"
+
+config ZMK_USB_SERIAL_NUMBER
+    bool "Report a USB serial number derived from the hardware ID"
+    depends on HWINFO
+    default y
+
+config ZMK_USB_SELF_POWERED
+    bool "Set the self-powered attribute in the USB configuration"
+
+config ZMK_USB_MAX_POWER
+    int "USB bMaxPower value (in 2 mA units)"
+    range 0 250
+
+config ZMK_USB_REMOTE_WAKEUP
+    bool "Support USB remote wakeup"
+    default y
 
 endif # ZMK_USB
+
+if USB_DEVICE_STACK_NEXT
+
+# The HID devicetree node is always present, so only enable the HID class
+# when ZMK actually uses it.
+config USBD_HID_SUPPORT
+    default ZMK_USB
+
+endif # USB_DEVICE_STACK_NEXT
 
 menuconfig ZMK_BLE
     bool "BLE (HID over GATT)"
@@ -311,7 +339,7 @@ config ZMK_RGB_UNDERGLOW_AUTO_OFF_IDLE
 
 config ZMK_RGB_UNDERGLOW_AUTO_OFF_USB
     bool "Turn off RGB underglow when USB is disconnected"
-    depends on USB_DEVICE_STACK
+    depends on USB_DEVICE_STACK_NEXT
 
 endif # ZMK_RGB_UNDERGLOW
 
@@ -460,7 +488,7 @@ rsource "src/boot/Kconfig"
 
 menu "Initialization Priorities"
 
-if USB_DEVICE_STACK
+if USB_DEVICE_STACK_NEXT
 
 config ZMK_USB_INIT_PRIORITY
     int "USB Init Priority"
@@ -470,7 +498,7 @@ config ZMK_USB_HID_INIT_PRIORITY
     int "USB HID Init Priority"
     default 95
 
-endif # USB
+endif # USB_DEVICE_STACK_NEXT
 
 if ZMK_BLE || ZMK_SPLIT_BLE
 
@@ -540,30 +568,29 @@ endif
 config ZMK_USB_LOGGING
     bool "Enable USB CDC ACM logging to help debug"
     select LOG
-    select USB
-    imply USB_DEVICE_STACK
-    select USB_CDC_ACM
+    imply USB_DEVICE_STACK_NEXT
+    select USBD_CDC_ACM_CLASS
     select SERIAL
     select CONSOLE
     select UART_INTERRUPT_DRIVEN
     select UART_LINE_CTRL
     select UART_CONSOLE
-    select USB_UART_CONSOLE
 
 if ZMK_USB_LOGGING
 
-choice USB_CDC_ACM_LOG_LEVEL_CHOICE
-    default USB_CDC_ACM_LOG_LEVEL_OFF
-endchoice
-
-choice USB_DRIVER_LOG_LEVEL_CHOICE
-    default USB_DRIVER_LOG_LEVEL_OFF
-endchoice
-
 # We do this to avoid log loop where logging to USB generates more log messages.
 
-config USB_CDC_ACM_RINGBUF_SIZE
-    default 1024
+choice USBD_CDC_ACM_LOG_LEVEL_CHOICE
+    default USBD_CDC_ACM_LOG_LEVEL_OFF
+endchoice
+
+choice USBD_LOG_LEVEL_CHOICE
+    default USBD_LOG_LEVEL_OFF
+endchoice
+
+choice UDC_DRIVER_LOG_LEVEL_CHOICE
+    default UDC_DRIVER_LOG_LEVEL_OFF
+endchoice
 
 config LOG_PROCESS_THREAD_STARTUP_DELAY_MS
     default 1000
@@ -643,21 +670,11 @@ endmenu # Advanced
 
 endmenu # ZMK
 
-if SOC_FAMILY_NORDIC_NRF
-
-config NRF_SOC_VALIDATE_HEADERS_DISABLED
-    default y
-
-endif
-
 config KERNEL_BIN_NAME
     default "zmk"
 
 config REBOOT
     default y
-
-#config USB_DEVICE_STACK
-#    default y if HAS_HW_NRF_USBD
 
 config FPU
     default CPU_HAS_FPU
@@ -710,3 +727,24 @@ osource "$(ZMK_CONFIG)/boards/shields/*/Kconfig.shield"
 rsource "Kconfig.defaults"
 
 source "Kconfig.zephyr"
+
+# Defaults for ZMK's USB device identity. These come after Kconfig.zephyr so
+# that board and shield Kconfig.defconfig files can override them.
+if ZMK_USB
+
+config ZMK_USB_VID
+    default 0x1D50
+
+config ZMK_USB_PID
+    default 0x615E
+
+config ZMK_USB_MANUFACTURER
+    default "ZMK Project"
+
+config ZMK_USB_PRODUCT
+    default ZMK_KEYBOARD_NAME
+
+config ZMK_USB_MAX_POWER
+    default 50
+
+endif # ZMK_USB

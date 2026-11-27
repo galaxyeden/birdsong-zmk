@@ -6,9 +6,55 @@ set(ZEPHYR_BOARD_ALIASES "boards/aliases.cmake")
 set(ZEPHYR_EXTRA_MODULES "${ZMK_EXTRA_MODULES};${CMAKE_CURRENT_SOURCE_DIR}/module;${CMAKE_CURRENT_SOURCE_DIR}/keymap-module")
 set(SNIPPET_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 
-# Find Zephyr. This also loads Zephyr's build system.
-find_package(Zephyr REQUIRED HINTS ../zephyr)
+# Find Zephyr, loading its build system in two phases so ZMK can customize
+# files/config once boards and shields are resolved, but before snippets,
+# devicetree and Kconfig are processed.
+find_package(Zephyr REQUIRED COMPONENTS zephyr_default:shields HINTS ../zephyr)
+
+foreach(root ${BOARD_ROOT})
+  if (EXISTS ${root}/boards/post_boards_shields.cmake)
+    include(${root}/boards/post_boards_shields.cmake)
+  endif()
+endforeach()
+
+# Resume loading the remaining default Zephyr CMake modules, mirroring
+# zephyr/cmake/modules/zephyr_default.cmake.
+list(FIND zephyr_cmake_modules shields zmk_shields_module_index)
+math(EXPR zmk_shields_module_index "${zmk_shields_module_index} + 1")
+list(SUBLIST zephyr_cmake_modules ${zmk_shields_module_index} -1 zmk_remaining_zephyr_modules)
+foreach(module IN LISTS zmk_remaining_zephyr_modules)
+  string(CONFIGURE "${module}" module)
+  string(CONFIGURE "${module}" module)
+  include(${module})
+
+  if(NOT "${module}" MATCHES ";")
+    if(COMMAND ${module}_init)
+      cmake_language(CALL ${module}_init)
+    endif()
+  endif()
+endforeach()
+include(kernel)
+
 project(zmk)
+
+if(CONFIG_SOC_FAMILY_NORDIC_NRF)
+  # Zephyr force-includes every dt-bindings header used by the devicetree into
+  # this nRF validation source. ZMK's own binding headers (keycodes, etc.)
+  # clash with the nRF MDK, so only validate Zephyr's headers.
+  set(zmk_nrf_dt_binding_includes ${DTS_INCLUDE_FILES})
+  list(FILTER zmk_nrf_dt_binding_includes INCLUDE REGEX "^${ZEPHYR_BASE}/.*/dt-bindings/.*\.h$")
+  set(zmk_nrf_validate_options "")
+  if(zmk_nrf_dt_binding_includes)
+    set(zmk_include_flag $<TARGET_PROPERTY:compiler,include_file>$<SEMICOLON>)
+    set(zmk_nrf_validate_options
+        "${zmk_include_flag}$<JOIN:${zmk_nrf_dt_binding_includes},;${zmk_include_flag}>")
+  endif()
+  set_source_files_properties(
+    ${ZEPHYR_BASE}/soc/nordic/validate_binding_headers.c
+    DIRECTORY ${ZEPHYR_BASE}/soc/nordic
+    PROPERTIES COMPILE_OPTIONS "${zmk_nrf_validate_options}"
+  )
+endif()
 
 zephyr_linker_sources(SECTIONS include/linker/zmk-behaviors.ld)
 zephyr_linker_sources(RODATA include/linker/zmk-events.ld)
@@ -41,7 +87,7 @@ target_sources(app PRIVATE src/events/activity_state_changed.c)
 target_sources(app PRIVATE src/events/position_state_changed.c)
 target_sources(app PRIVATE src/events/sensor_event.c)
 target_sources_ifdef(CONFIG_ZMK_WPM app PRIVATE src/events/wpm_state_changed.c)
-target_sources_ifdef(CONFIG_USB_DEVICE_STACK app PRIVATE src/events/usb_conn_state_changed.c)
+target_sources_ifdef(CONFIG_USB_DEVICE_STACK_NEXT app PRIVATE src/events/usb_conn_state_changed.c)
 target_sources(app PRIVATE src/behaviors/behavior_reset.c)
 target_sources_ifdef(CONFIG_ZMK_EXT_POWER app PRIVATE src/behaviors/behavior_ext_power.c)
 target_sources_ifdef(CONFIG_ZMK_BEHAVIOR_SOFT_OFF app PRIVATE src/behaviors/behavior_soft_off.c)
@@ -101,7 +147,7 @@ add_subdirectory_ifdef(CONFIG_ZMK_HID_INDICATORS src/indicators)
 target_sources_ifdef(CONFIG_ZMK_SPLIT app PRIVATE src/events/split_peripheral_status_changed.c)
 add_subdirectory_ifdef(CONFIG_ZMK_SPLIT src/split)
 
-target_sources_ifdef(CONFIG_USB_DEVICE_STACK app PRIVATE src/usb.c)
+target_sources_ifdef(CONFIG_USB_DEVICE_STACK_NEXT app PRIVATE src/usb.c)
 target_sources_ifdef(CONFIG_ZMK_USB app PRIVATE src/usb_hid.c)
 target_sources_ifdef(CONFIG_ZMK_RGB_UNDERGLOW app PRIVATE src/rgb_underglow.c)
 target_sources_ifdef(CONFIG_ZMK_BACKLIGHT app PRIVATE src/backlight.c)

@@ -16,7 +16,9 @@
 #include <stdlib.h>
 #include <stdint.h>
 
-#include <nrfx_clock.h>
+#if IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
+#include <nrfx_clock_hfclk.h>
+#endif
 
 #include <zmk/rgb_underglow.h>
 #include <zmk/activity.h>
@@ -474,7 +476,7 @@ int zmk_rgb_underglow_on(void) {
     };
 #endif // IS_ENABLED(CONFIG_PM_DEVICE_RUNTIME))
 #if IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
-    nrfx_clock_divider_set(NRF_CLOCK_DOMAIN_HFCLK, NRF_CLOCK_HFCLK_DIV_1);
+    nrfx_clock_hfclk_divider_set(NRF_CLOCK_HFCLK_DIV_1);
 #endif // IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
     state.on = true;
     state.animation_step = 0;
@@ -506,7 +508,7 @@ int zmk_rgb_underglow_off(void) {
     k_timer_stop(&underglow_tick);
     state.on = false;
 #if IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
-    nrfx_clock_divider_set(NRF_CLOCK_DOMAIN_HFCLK, NRF_CLOCK_HFCLK_DIV_2);
+    nrfx_clock_hfclk_divider_set(NRF_CLOCK_HFCLK_DIV_2);
 #endif // IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
 
     return zmk_rgb_underglow_save_state();
