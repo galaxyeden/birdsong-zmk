@@ -5,6 +5,9 @@
 #    * single overlay,
 #    * or per board/shield.
 
+# ZMK's USB HID interface node, added ahead of shield and user overlays so they can override it.
+list(PREPEND shield_dts_files "${CMAKE_CURRENT_LIST_DIR}/../dts/zmk_usb_hid.overlay")
+
 list(APPEND KEYMAP_DIRS "${BOARD_DIRECTORIES}")
 get_filename_component(BOARD_DIR_NAME ${BOARD_DIR} NAME)
 # Give a shield like `kyria_rev2_left` we want to use `kyria_rev2` and `kyria` as candidate names for

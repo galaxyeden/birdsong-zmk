@@ -75,20 +75,36 @@ Exactly zero or one of the following options may be set to `y`. The first is use
 
 ### USB
 
-| Config                            | Type   | Description                             | Default         |
-| --------------------------------- | ------ | --------------------------------------- | --------------- |
-| `CONFIG_USB`                      | bool   | Enable USB drivers                      |                 |
-| `CONFIG_USB_DEVICE_VID`           | int    | The vendor ID advertised to USB         | `0x1D50`        |
-| `CONFIG_USB_DEVICE_PID`           | int    | The product ID advertised to USB        | `0x615E`        |
-| `CONFIG_USB_DEVICE_MANUFACTURER`  | string | The manufacturer name advertised to USB | `"ZMK Project"` |
-| `CONFIG_USB_HID_POLL_INTERVAL_MS` | int    | USB polling interval in milliseconds    | 1               |
-| `CONFIG_ZMK_USB`                  | bool   | Enable ZMK as a USB keyboard            |                 |
-| `CONFIG_ZMK_USB_BOOT`             | bool   | Enable USB Boot protocol support        | n               |
-| `CONFIG_ZMK_USB_INIT_PRIORITY`    | int    | USB init priority                       | 50              |
+ZMK uses Zephyr's `USB_DEVICE_STACK_NEXT` USB device stack.
+
+| Config                               | Type   | Description                                                  | Default             |
+| ------------------------------------ | ------ | ------------------------------------------------------------ | ------------------- |
+| `CONFIG_ZMK_USB`                     | bool   | Enable ZMK as a USB keyboard                                 |                     |
+| `CONFIG_ZMK_USB_BOOT`                | bool   | Enable USB Boot protocol support                             | see below           |
+| `CONFIG_ZMK_USB_VID`                 | hex    | The vendor ID advertised to USB                              | `0x1D50`            |
+| `CONFIG_ZMK_USB_PID`                 | hex    | The product ID advertised to USB                             | `0x615E`            |
+| `CONFIG_ZMK_USB_MANUFACTURER_STRING` | string | The manufacturer name advertised to USB                      | `"ZMK Project"`     |
+| `CONFIG_ZMK_USB_PRODUCT_STRING`      | string | The product name advertised to USB                           | `ZMK_KEYBOARD_NAME` |
+| `CONFIG_ZMK_USB_SERIAL_NUMBER`       | bool   | Advertise a serial number derived from the hardware ID       | y                   |
+| `CONFIG_ZMK_USB_SELF_POWERED`        | bool   | Report the device as self-powered                            | n                   |
+| `CONFIG_ZMK_USB_MAX_POWER`           | int    | Maximum bus power draw in units of 2 mA (0-250)              | 50                  |
+| `CONFIG_ZMK_USB_REMOTE_WAKEUP`       | bool   | Allow key presses to wake a suspended host                   | y                   |
+| `CONFIG_ZMK_USB_HID_INIT_PRIORITY`   | int    | USB HID registration init priority                           | 95                  |
+| `CONFIG_ZMK_USB_INIT_PRIORITY`       | int    | USB device init priority, must be after the HID registration | 96                  |
+
+The HID interface is the `zephyr,hid-device` node selected by the `zmk,usb-hid-device` chosen property. ZMK adds a default `&zmk_usb_hid` node and selects it, so a board or shield only needs its own node to replace the default. The USB polling interval is set with its `in-polling-period-us` property (default `1000`).
 
 :::note[USB Boot protocol support]
 
 By default USB Boot protocol support is disabled, however certain situations such as the input of Bitlocker pins or FileVault passwords may require it to be enabled.
+
+Boot protocol support requires a boot interface in the devicetree as well as the Kconfig option. Adding the following to your keyboard's overlay enables `CONFIG_ZMK_USB_BOOT` by default:
+
+```dts
+&zmk_usb_hid {
+    protocol-code = "keyboard";
+};
+```
 
 :::
 

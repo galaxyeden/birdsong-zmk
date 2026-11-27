@@ -1,0 +1,28 @@
+/*
+ * Copyright (c) 2026 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * Default HID interface used by ZMK's USB output (USB_DEVICE_STACK_NEXT),
+ * selected with the zmk,usb-hid-device chosen node. It is added to every build
+ * before board, shield and user overlays, so they can customize it, e.g. to
+ * advertise the boot keyboard interface:
+ *
+ *     &zmk_usb_hid {
+ *         protocol-code = "keyboard";
+ *     };
+ */
+
+/ {
+    chosen {
+        zmk,usb-hid-device = &zmk_usb_hid;
+    };
+
+    zmk_usb_hid: zmk_usb_hid {
+        compatible = "zephyr,hid-device";
+        in-report-size = <64>;
+        in-polling-period-us = <1000>;
+    };
+};
