@@ -13,7 +13,7 @@ manifest:
 #      remote: petejohanson
 #      revision: d803a47f4f1b250da0b10abb5f5056d3f1155ae6
       remote: galaxyeden
-      revision: v4.4-birdsong-zmk
+      revision: v4.5-birdsong
       clone-depth: 1
       import:
         name-blocklist:

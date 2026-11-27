@@ -6,11 +6,10 @@
 
 #pragma once
 
-#include <zephyr/usb/usb_device.h>
-#include <zephyr/usb/class/usb_hid.h>
-
 #include <zmk/keys.h>
 #include <zmk/hid.h>
+
+#include <zephyr/usb/usbd.h>
 
 enum zmk_usb_conn_state {
     ZMK_USB_CONN_NONE,

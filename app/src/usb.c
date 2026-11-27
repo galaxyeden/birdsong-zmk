@@ -7,14 +7,12 @@
 #include <zephyr/device.h>
 #include <zephyr/init.h>
 
-#include <zephyr/usb/usb_device.h>
-#include <zephyr/usb/class/usb_hid.h>
+#include <zephyr/usb/usbd.h>
+#include <zephyr/usb/class/hid.h>
 
-#include <zmk/hid.h>
-#include <zmk/keymap.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/usb_conn_state_changed.h>
-
+#include <zmk/usb.h>
 #include <zmk/usb_hid.h>
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
