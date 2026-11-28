@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -7,8 +7,8 @@
 #include <zephyr/device.h>
 #include <zephyr/init.h>
 
-#include <zephyr/usb/usb_device.h>
-#include <zephyr/usb/class/usb_hid.h>
+#include <zephyr/usb/usbd.h>
+#include <zephyr/usb/class/usbd_hid.h>
 
 #include <zmk/usb.h>
 #include <zmk/hid.h>
@@ -25,6 +25,9 @@
 #include <zmk/event_manager.h>
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
+
+BUILD_ASSERT(DT_HAS_CHOSEN(zmk_usb_hid_device), "A zmk,usb-hid-device chosen node must be declared");
+#define DT_HID_CHOSEN DT_CHOSEN(zmk_usb_hid_device)
 
 static const struct device *hid_dev;
 

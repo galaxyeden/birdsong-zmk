@@ -1,4 +1,4 @@
-# Copyright (c) 2020 The ZMK Contributors
+# Copyright (c) 2026 The ZMK Contributors
 # SPDX-License-Identifier: MIT
 
 mainmenu "ZMK Firmware"
@@ -117,6 +117,26 @@ config USB_DEVICE_INITIALIZE_AT_BOOT
 
 if ZMK_USB
 
+config ZMK_USB_VID
+    hex "USB device Vendor ID"
+    default 0x1d50
+
+config ZMK_USB_PID
+    hex "USB device Product ID"
+    default 0x615e
+
+config ZMK_USB_MANUFACTURER_STRING
+    string "USB manufacturer"
+    default "ZMK Project"
+
+config ZMK_USB_PRODUCT_STRING
+    string "USB product"
+    default "ZMK keyboard"
+
+config ZMK_USB_MAX_POWER
+    int "USB max advertised power in 2mA units"
+    range 0 250
+    default 250
 
 endif # ZMK_USB
 
@@ -535,15 +555,15 @@ config ZMK_USB_LOGGING
     bool "Enable USB CDC ACM logging to help debug"
     select LOG
     select USB
-    imply USB_DEVICE_STACK
-    select USB_CDC_ACM
+    select USB_DEVICE_STACK_NEXT
+    select USBD_CDC_ACM
     select SERIAL
     select CONSOLE
     select UART_INTERRUPT_DRIVEN
     select UART_LINE_CTRL
     select UART_CONSOLE
-    select USB_UART_CONSOLE
 
+# the section below is removed to see if it's actually needed with the new USB device stack
 # if ZMK_USB_LOGGING
 #
 # choice USB_CDC_ACM_LOG_LEVEL_CHOICE
@@ -637,21 +657,11 @@ endmenu # Advanced
 
 endmenu # ZMK
 
-# if SOC_FAMILY_NORDIC_NRF
-#
-# config NRF_SOC_VALIDATE_HEADERS_DISABLED
-#     default y
-#
-# endif
-
 config KERNEL_BIN_NAME
     default "zmk"
 
 config REBOOT
     default y
-
-#config USB_DEVICE_STACK
-#    default y if HAS_HW_NRF_USBD
 
 config FPU
     default CPU_HAS_FPU

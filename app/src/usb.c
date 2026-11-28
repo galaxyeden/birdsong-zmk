@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,13 +12,14 @@
 
 #include <zmk/event_manager.h>
 #include <zmk/events/usb_conn_state_changed.h>
+#include <zmk/keymap.h>
 #include <zmk/usb.h>
 #include <zmk/usb_hid.h>
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
-static enum usb_dc_status_code usb_status = USB_DC_UNKNOWN;
-static bool is_configured;
+BUILD_ASSERT(DT_HAS_CHOSEN(zmk_usb_hid_device), "A zmk,usb-hid-device chosen node must be declared");
+#define DT_HID_CHOSEN DT_CHOSEN(zmk_usb_hid_device)
 
 static void raise_usb_status_changed_event(struct k_work *_work) {
     raise_zmk_usb_conn_state_changed(

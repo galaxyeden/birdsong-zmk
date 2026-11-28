@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,7 +10,10 @@
 #include <zmk/display/widgets/layer_status.h>
 #include <zmk/display/widgets/wpm_status.h>
 #include <zmk/display/status_screen.h>
+
+#if IS_ENABLED(CONFIG_BIRDSONG_DISPLAY_BATTERY)
 #include <birdbat_widget.h>
+#endif // IS_ENABLED(CONFIG_BIRDSONG_DISPLAY_BATTERY)
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);

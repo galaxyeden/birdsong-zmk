@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,7 +16,9 @@
 #include <stdlib.h>
 #include <stdint.h>
 
+#if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
 #include <nrfx_clock.h>
+#endif // #if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
 
 #include <zmk/rgb_underglow.h>
 #include <zmk/activity.h>
@@ -29,11 +31,7 @@
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
-#if !DT_HAS_CHOSEN(zmk_underglow)
-
-#error "A zmk,underglow chosen node must be declared"
-
-#endif
+BUILD_ASSERT(DT_HAS_CHOSEN(zmk_underglow), "A zmk,underglow chosen node must be declared");
 
 #define STRIP_CHOSEN DT_CHOSEN(zmk_underglow)
 #define STRIP_NUM_PIXELS DT_PROP(STRIP_CHOSEN, chain_length)
@@ -473,9 +471,11 @@ int zmk_rgb_underglow_on(void) {
         pm_device_runtime_get(argb_pwr);
     };
 #endif // IS_ENABLED(CONFIG_PM_DEVICE_RUNTIME))
-#if IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
+
+#if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
     nrfx_clock_divider_set(NRF_CLOCK_DOMAIN_HFCLK, NRF_CLOCK_HFCLK_DIV_1);
-#endif // IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
+#endif // IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
+
     state.on = true;
     state.animation_step = 0;
     k_timer_start(&underglow_tick, K_NO_WAIT, K_MSEC(50));
@@ -505,9 +505,10 @@ int zmk_rgb_underglow_off(void) {
 
     k_timer_stop(&underglow_tick);
     state.on = false;
-#if IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
+
+#if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
     nrfx_clock_divider_set(NRF_CLOCK_DOMAIN_HFCLK, NRF_CLOCK_HFCLK_DIV_2);
-#endif // IS_ENABLED(CONFIG_BIRDSONG_SHELL_CLOCK)
+#endif IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
 
     return zmk_rgb_underglow_save_state();
 }
