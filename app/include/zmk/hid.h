@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,6 +11,8 @@
 #include <zephyr/usb/class/hid.h>
 
 #include <zmk/keys.h>
+#include <zmk/usb_hid.h>
+
 #if IS_ENABLED(CONFIG_ZMK_POINTING)
 #include <zmk/pointing.h>
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
@@ -250,7 +252,7 @@ static const uint8_t zmk_hid_report_desc[] = {
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 };
 
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
 
 #define HID_ERROR_ROLLOVER 0x1
 #define HID_BOOT_KEY_LEN 6
@@ -267,7 +269,7 @@ struct zmk_hid_boot_report {
 
 typedef struct zmk_hid_boot_report zmk_hid_boot_report_t;
 #endif
-#endif
+#endif // HID_MODE_KEYBOARD
 
 struct zmk_hid_keyboard_report_body {
     zmk_mod_flags_t modifiers;
@@ -378,10 +380,18 @@ void zmk_hid_mouse_clear(void);
 struct zmk_hid_keyboard_report *zmk_hid_get_keyboard_report(void);
 struct zmk_hid_consumer_report *zmk_hid_get_consumer_report(void);
 
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
 zmk_hid_boot_report_t *zmk_hid_get_boot_report();
-#endif
+#endif // HID_MODE_KEYBOARD
+
+// check that reports will fit inside the report size defined by the devicetree
+BUILD_ASSERT(sizeof(struct zmk_hid_keyboard_report) <= USB_HID_IN_REPORT_SIZE,
+             "HID in-report-size less than keyboard report size");
+BUILD_ASSERT(sizeof(struct zmk_hid_consumer_report) <= USB_HID_IN_REPORT_SIZE,
+             "HID in-report-size less than consumer report size");
 
 #if IS_ENABLED(CONFIG_ZMK_POINTING)
 struct zmk_hid_mouse_report *zmk_hid_get_mouse_report();
+BUILD_ASSERT(sizeof(struct zmk_hid_mouse_report) <= USB_HID_IN_REPORT_SIZE,
+             "HID in-report-size less than mouse report size");
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)

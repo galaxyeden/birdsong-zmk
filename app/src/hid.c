@@ -18,12 +18,12 @@ static struct zmk_hid_keyboard_report keyboard_report = {
 static struct zmk_hid_consumer_report consumer_report = {.report_id = ZMK_HID_REPORT_ID_CONSUMER,
                                                          .body = {.keys = {0}}};
 
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
 
 static zmk_hid_boot_report_t boot_report = {.modifiers = 0, ._reserved = 0, .keys = {0}};
 static uint8_t keys_held = 0;
 
-#endif /* IS_ENABLED(CONFIG_ZMK_USB_BOOT) */
+#endif /* HID_MODE_KEYBOARD */
 
 #if IS_ENABLED(CONFIG_ZMK_POINTING)
 
@@ -101,7 +101,7 @@ int zmk_hid_unregister_mods(zmk_mod_flags_t modifiers) {
     return ret;
 }
 
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
 
 static zmk_hid_boot_report_t *boot_report_rollover(uint8_t modifiers) {
     boot_report.modifiers = modifiers;
@@ -111,13 +111,13 @@ static zmk_hid_boot_report_t *boot_report_rollover(uint8_t modifiers) {
     return &boot_report;
 }
 
-#endif /* IS_ENABLED(CONFIG_ZMK_USB_BOOT) */
+#endif /* HID_MODE_KEYBOARD */
 
 #if IS_ENABLED(CONFIG_ZMK_HID_REPORT_TYPE_NKRO)
 
 #define TOGGLE_KEYBOARD(code, val) WRITE_BIT(keyboard_report.body.keys[code / 8], code % 8, val)
 
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
 zmk_hid_boot_report_t *zmk_hid_get_boot_report(void) {
     if (keys_held > HID_BOOT_KEY_LEN) {
         return boot_report_rollover(keyboard_report.body.modifiers);
@@ -150,7 +150,7 @@ static inline int select_keyboard_usage(zmk_key_t usage) {
         return -EINVAL;
     }
     TOGGLE_KEYBOARD(usage, 1);
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
     ++keys_held;
 #endif
     return 0;
@@ -161,7 +161,7 @@ static inline int deselect_keyboard_usage(zmk_key_t usage) {
         return -EINVAL;
     }
     TOGGLE_KEYBOARD(usage, 0);
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
     --keys_held;
 #endif
     return 0;
@@ -187,7 +187,7 @@ static inline bool check_keyboard_usage(zmk_key_t usage) {
         }                                                                                          \
     }
 
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
 zmk_hid_boot_report_t *zmk_hid_get_boot_report(void) {
     if (keys_held > HID_BOOT_KEY_LEN) {
         return boot_report_rollover(keyboard_report.body.modifiers);
@@ -218,11 +218,11 @@ zmk_hid_boot_report_t *zmk_hid_get_boot_report(void) {
     return &keyboard_report.body;
 #endif /* CONFIG_ZMK_HID_KEYBOARD_REPORT_SIZE != HID_BOOT_KEY_LEN */
 }
-#endif /* IS_ENABLED(CONFIG_ZMK_USB_BOOT) */
+#endif /* HID_MODE_KEYBOARD */
 
 static inline int select_keyboard_usage(zmk_key_t usage) {
     TOGGLE_KEYBOARD(0U, usage);
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
     ++keys_held;
 #endif
     return 0;
@@ -230,7 +230,7 @@ static inline int select_keyboard_usage(zmk_key_t usage) {
 
 static inline int deselect_keyboard_usage(zmk_key_t usage) {
     TOGGLE_KEYBOARD(usage, 0U);
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
     --keys_held;
 #endif
     return 0;
