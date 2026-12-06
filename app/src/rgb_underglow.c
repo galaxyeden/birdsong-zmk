@@ -17,7 +17,7 @@
 #include <stdint.h>
 
 #if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
-#include <nrfx_clock.h>
+#include <nrfx_clock_hfclk.h>
 #endif // #if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
 
 #include <zmk/rgb_underglow.h>
@@ -473,7 +473,7 @@ int zmk_rgb_underglow_on(void) {
 #endif // IS_ENABLED(CONFIG_PM_DEVICE_RUNTIME))
 
 #if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
-    nrfx_clock_divider_set(NRF_CLOCK_DOMAIN_HFCLK, NRF_CLOCK_HFCLK_DIV_1);
+    nrfx_clock_hfclk_divider_set(NRF_CLOCK_HFCLK_DIV_1);
 #endif // IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
 
     state.on = true;
@@ -507,7 +507,7 @@ int zmk_rgb_underglow_off(void) {
     state.on = false;
 
 #if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
-    nrfx_clock_divider_set(NRF_CLOCK_DOMAIN_HFCLK, NRF_CLOCK_HFCLK_DIV_2);
+    nrfx_clock_hfclk_divider_set(NRF_CLOCK_HFCLK_DIV_2);
 #endif IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
 
     return zmk_rgb_underglow_save_state();

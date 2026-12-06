@@ -19,7 +19,32 @@
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 BUILD_ASSERT(DT_HAS_CHOSEN(zmk_usb_hid_device), "A zmk,usb-hid-device chosen node must be declared");
+BUILD_ASSERT(!IS_ENABLED(CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT),
+             "ZMK manages USB, disable CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT");
+
 #define DT_HID_CHOSEN DT_CHOSEN(zmk_usb_hid_device)
+#define ZMK_USB_HID_DEV DEVICE_DT_GET(DT_PARENT(DT_HID_CHOSEN)),
+
+// define USB device that will be used
+
+USBD_DEVICE_DEFINE(zmk_usbd, ZMK_USB_HID_DEV, CONFIG_ZMK_USB_VID, CONFIG_ZMK_USB_PID);
+USBD_DESC_MANUFACTURER_DEFINE(zmk_usbd_mfr, CONFIG_ZMK_USB_MANUFACTURER_STRING);
+USBD_DESC_PRODUCT_DEFINE(zmk_usbd_product, CONFIG_ZMK_USB_PRODUCT_STRING);
+USBD_DESC_LANG_DEFINE(zmk_usbd_lang);
+IF_ENABLED(CONFIG_HWINFO, (USBD_DESC_SERIAL_NUMBER_DEFINE(zmk_usbd_sn)));
+
+USBD_DESC_CONFIG_DEFINE(fs_cfg_desc, "full speed config");
+USBD_DESC_CONFIG_DEFINE(hs_cfg_desc, "high speed config");
+
+static const uint8_t usb_attributes = (IS_ENABLED(CONFIG_ZMK_USB_SELF_POWERED) ?
+USB_SCD_SELF_POWERED : 0) |
+(IS_ENABLED(CONFIG_ZMK_USB_REMOTE_WAKEUP) ?
+USB_SCD_REMOTE_WAKEUP : 0);
+
+USBD_CONFIGURATION_DEFINE(zmk_usbd_fs_cfg, usb_attributes, CONFIG_ZMK_USB_MAX_POWER, &fs_cfg_desc);
+#if USBD_SUPPORTS_HIGH_SPEED
+USBD_CONFIGURATION_DEFINE(zmk_usbd_hs_cfg, usb_attributes, CONFIG_ZMK_USB_MAX_POWER, &hs_cfg_desc);
+#endif
 
 static void raise_usb_status_changed_event(struct k_work *_work) {
     raise_zmk_usb_conn_state_changed(
@@ -28,24 +53,20 @@ static void raise_usb_status_changed_event(struct k_work *_work) {
 
 K_WORK_DEFINE(usb_status_notifier_work, raise_usb_status_changed_event);
 
-enum usb_dc_status_code zmk_usb_get_status(void) { return usb_status; }
+struct usbd_context *zmk_usb_get_context(void) { return &zmk_usbd; }
+
+enum zmk_usb_status zmk_usb_get_status(void) { return usb_status; }
 
 enum zmk_usb_conn_state zmk_usb_get_conn_state(void) {
     LOG_DBG("state: %d", usb_status);
     switch (usb_status) {
-    case USB_DC_SUSPEND:
-    case USB_DC_CONFIGURED:
-    case USB_DC_RESUME:
-    case USB_DC_CLEAR_HALT:
-    case USB_DC_SOF:
-        return ZMK_USB_CONN_HID;
-
-    case USB_DC_DISCONNECTED:
-    case USB_DC_UNKNOWN:
-        return ZMK_USB_CONN_NONE;
-
-    default:
-        return ZMK_USB_CONN_POWERED;
+        case ZMK_USB_STATUS_CONFIGURED:
+        case ZMK_USB_STATUS_SUSPENDED:
+            return ZMK_USB_CONN_HID;
+        case ZMK_USB_STATUS_DISCONNECTED:
+            return ZMK_USB_CONN_NONE;
+        default:
+            return ZMK_USB_CONN_POWERED;
     }
 }
 

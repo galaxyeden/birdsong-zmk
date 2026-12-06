@@ -134,9 +134,17 @@ config ZMK_USB_PRODUCT_STRING
     default "ZMK keyboard"
 
 config ZMK_USB_MAX_POWER
-    int "USB max advertised power in 2mA units"
+    int "USB advertised max power in 2mA units"
     range 0 250
     default 250
+
+config ZMK_USB_SELF_POWERED
+    bool "set the self-powered flag"
+    default n
+
+config ZMK_USB_REMOTE_WAKEUP
+    bool "set the remote wakeup flag"
+    default y
 
 endif # ZMK_USB
 
@@ -474,7 +482,7 @@ rsource "src/boot/Kconfig"
 
 menu "Initialization Priorities"
 
-if USB_DEVICE_STACK
+if USB_DEVICE_STACK_NEXT
 
 config ZMK_USB_INIT_PRIORITY
     int "USB Init Priority"
@@ -484,7 +492,7 @@ config ZMK_USB_HID_INIT_PRIORITY
     int "USB HID Init Priority"
     default 95
 
-endif # USB
+endif # USB_DEVICE_STACK_NEXT
 
 if ZMK_BLE || ZMK_SPLIT_BLE
 
