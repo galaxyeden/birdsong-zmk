@@ -23,7 +23,6 @@ BUILD_ASSERT(DT_HAS_CHOSEN(zmk_usb_hid_device), "A zmk,usb-hid-device chosen nod
 BUILD_ASSERT(!IS_ENABLED(CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT),
              "ZMK manages USB, disable CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT");
 
-#define DT_HID_CHOSEN DT_CHOSEN(zmk_usb_hid_device)
 #define ZMK_USB_UDC_DEV DEVICE_DT_GET(DT_NODELABEL(zephyr_udc0))
 
 // define USB device that will be used
@@ -78,20 +77,6 @@ static void set_usb_status(enum zmk_usb_status status) {
     usb_status = status;
     k_work_submit(&usb_status_notifier_work);
 }
-
-#if HID_MODE_KEYBOARD
-    if (status == USB_DC_RESET) {
-        zmk_usb_hid_set_protocol(HID_PROTOCOL_REPORT);
-    }
-#endif // HID_MODE_KEYBOARD
-    usb_status = status;
-    if (zmk_usb_get_conn_state() == ZMK_USB_CONN_HID) {
-        is_configured |= usb_status == USB_DC_CONFIGURED;
-    } else {
-        is_configured = false;
-    }
-    k_work_submit(&usb_status_notifier_work);
-};
 
 static void zmk_usbd_msg_cb(struct usbd_context *const ctx, const struct usbd_msg *msg) {
     LOG_DBG("USB msg: %s", usbd_msg_type_string(msg->type));
