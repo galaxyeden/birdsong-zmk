@@ -39,8 +39,8 @@ USBD_DESC_CONFIG_DEFINE(fs_cfg_desc, "full speed config");
 USBD_CONFIGURATION_DEFINE(zmk_usbd_fs_cfg, USB_ATTRIBUTES, CONFIG_ZMK_USB_MAX_POWER, &fs_cfg_desc);
 
 #if IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
-USBD_CONFIGURATION_DEFINE(zmk_usbd_hs_cfg, USB_ATTRIBUTES, CONFIG_ZMK_USB_MAX_POWER, &hs_cfg_desc);
 USBD_DESC_CONFIG_DEFINE(hs_cfg_desc, "high speed config");
+USBD_CONFIGURATION_DEFINE(zmk_usbd_hs_cfg, USB_ATTRIBUTES, CONFIG_ZMK_USB_MAX_POWER, &hs_cfg_desc);
 #endif // IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
 
 static enum zmk_usb_status usb_status = ZMK_USB_STATUS_DISCONNECTED;
@@ -71,18 +71,19 @@ enum zmk_usb_conn_state zmk_usb_get_conn_state(void) {
 
 bool zmk_usb_is_hid_ready(void) { return usb_status == ZMK_USB_STATUS_CONFIGURED; }
 
-void usb_status_cb(enum usb_dc_status_code status, const uint8_t *params) {
-    // Start-of-frame events are too frequent and noisy to notify, and they're
-    // not used within ZMK
-    if (status == USB_DC_SOF) {
+static void set_usb_status(enum zmk_usb_status status) {
+    if (status == usb_status) {
         return;
-    }
+    };
+    usb_status = status;
+    k_work_submit(&usb_status_notifier_work);
+}
 
-#if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
+#if HID_MODE_KEYBOARD
     if (status == USB_DC_RESET) {
         zmk_usb_hid_set_protocol(HID_PROTOCOL_REPORT);
     }
-#endif
+#endif // HID_MODE_KEYBOARD
     usb_status = status;
     if (zmk_usb_get_conn_state() == ZMK_USB_CONN_HID) {
         is_configured |= usb_status == USB_DC_CONFIGURED;
@@ -91,6 +92,77 @@ void usb_status_cb(enum usb_dc_status_code status, const uint8_t *params) {
     }
     k_work_submit(&usb_status_notifier_work);
 };
+
+static void zmk_usbd_msg_cb(struct usbd_context *const ctx, const struct usbd_msg *msg) {
+    LOG_DBG("USB msg: %s", usbd_msg_type_string(msg->type));
+
+    switch (msg->type) {
+        case USBD_MSG_VBUS_READY:
+            if (usbd_can_detect_vbus(ctx)) {
+                int ret = usbd_enable(ctx);
+                if (ret < 0 && ret != -EALREADY) {
+                    LOG_ERR("failed to enable USB device, error %d", ret);
+                }
+            }
+            set_usb_status(ZMK_USB_STATUS_POWERED);
+            break;
+        case USBD_MSG_VBUS_REMOVED:
+            if (usbd_can_detect_vbus(ctx)) {
+                int ret = usbd_disable(ctx);
+                if (ret < 0 && ret != -EALREADY) {
+                    LOG_ERR("failed to disable USB device, error %d", ret);
+                }
+            }
+            set_usb_status(ZMK_USB_STATUS_DISCONNECTED);
+            break;
+        case USBD_MSG_RESET:
+            set_usb_status(ZMK_USB_STATUS_POWERED);
+            break;
+        case USBD_MSG_CONFIGURATION:
+            set_usb_status(msg->status ? ZMK_USB_STATUS_CONFIGURED : ZMK_USB_STATUS_POWERED);
+            break;
+        case USBD_MSG_SUSPEND:
+            if (usb_status == ZMK_USB_STATUS_CONFIGURED) {
+                set_usb_status(ZMK_USB_STATUS_SUSPENDED);
+            }
+            break;
+        case USBD_MSG_RESUME:
+            if (usb_status == ZMK_USB_STATUS_SUSPENDED) {
+                set_usb_status(ZMK_USB_STATUS_CONFIGURED);
+            }
+            break;
+        case USBD_MSG_UDC_ERROR:
+        case USBD_MSG_STACK_ERROR:
+            LOG_ERR("USB error: %s (%d)", usbd_msg_type_string(msg->type), msg->status);
+            break;
+        default:
+            // possibly want to include a debug log here depending on noise of unhandled messages?
+            break;
+    }
+}
+
+static int add_configuration(const enum usbd_speed speed, struct usbd_config_node *config) {
+    int ret = usbd_add_configuration(&zmk_usbd, speed, config);
+    if (ret < 0) {
+        LOG_ERR("unable to add configuration, error %d", ret);
+        return ret;
+    }
+
+    // register all USB classes to allow for shell, logging, studio, etc shared with HID)
+    ret = usbd_register_all_classes(&zmk_usbd, speed, 1, NULL);
+    if (ret < 0) {
+        LOG_ERR("unable to register classes, error %d", ret);
+        return ret;
+    }
+
+    if (IS_ENABLED(CONFIG_USBD_CDC_ACM_CLASS)) {
+        ret = usbd_device_set_code_triple(&zmk_usbd, speed, USB_BCC_MISCELLANEOUS, 0x02, 0x01);
+    } else {
+        ret = usbd_device_set_code_triple(&zmk_usbd, speed, 0, 0, 0);
+    }
+
+    return ret;
+}
 
 static int zmk_usb_init(void) {
     int ret;
@@ -123,7 +195,7 @@ static int zmk_usb_init(void) {
     if (usbd_caps_speed(&zmk_usbd) == USBD_SPEED_HS) {
         ret = add_configuration(USBD_SPEED_HS, &zmk_usbd_hs_cfg);
         if (ret < 0) {
-            LOG_ERR("unable to add high speed config, error %d", ret)
+            LOG_ERR("unable to add high speed config, error %d", ret);
             return ret;
         }
     }

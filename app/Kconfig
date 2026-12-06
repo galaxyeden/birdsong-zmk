@@ -108,11 +108,6 @@ config ZMK_USB
     select USB_DEVICE_STACK_NEXT
     select USBD_HID_SUPPORT
 
-config ZMK_USB_BOOT
-    bool "USB Boot Protocol Support"
-    depends on ZMK_USB
-    default y
-
 config USB_DEVICE_INITIALIZE_AT_BOOT
     default n
 

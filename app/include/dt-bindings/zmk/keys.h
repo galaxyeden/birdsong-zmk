@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -125,8 +125,8 @@
 #define NUM_3 (NUMBER_3) // WARNING: DEPRECATED (DO NOT USE)
 
 /* Keyboard # (Hash/Number) */
-#define HASH (LS(ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_3_AND_HASH)))
-#define POUND (HASH)
+#define HASHKEY (LS(ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_3_AND_HASH)))
+#define POUND (HASHKEY)
 
 /* Keyboard 4 and $ (Dollar) */
 #define NUMBER_4 (ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_4_AND_DOLLAR))
