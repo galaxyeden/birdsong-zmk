@@ -508,7 +508,7 @@ int zmk_rgb_underglow_off(void) {
 
 #if IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
     nrfx_clock_hfclk_divider_set(NRF_CLOCK_HFCLK_DIV_2);
-#endif IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
+#endif // IS_ENABLED(CONFIG_SOC_NRF5340_CPUAPP)
 
     return zmk_rgb_underglow_save_state();
 }

@@ -6,7 +6,8 @@
 
 #include <zephyr/device.h>
 #include <zephyr/init.h>
-
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/usb/usbd.h>
 #include <zephyr/usb/class/hid.h>
 
@@ -23,28 +24,26 @@ BUILD_ASSERT(!IS_ENABLED(CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT),
              "ZMK manages USB, disable CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT");
 
 #define DT_HID_CHOSEN DT_CHOSEN(zmk_usb_hid_device)
-#define ZMK_USB_HID_DEV DEVICE_DT_GET(DT_PARENT(DT_HID_CHOSEN)),
+#define ZMK_USB_UDC_DEV DEVICE_DT_GET(DT_NODELABEL(zephyr_udc0))
 
 // define USB device that will be used
 
-USBD_DEVICE_DEFINE(zmk_usbd, ZMK_USB_HID_DEV, CONFIG_ZMK_USB_VID, CONFIG_ZMK_USB_PID);
+USBD_DEVICE_DEFINE(zmk_usbd, ZMK_USB_UDC_DEV, CONFIG_ZMK_USB_VID, CONFIG_ZMK_USB_PID);
 USBD_DESC_MANUFACTURER_DEFINE(zmk_usbd_mfr, CONFIG_ZMK_USB_MANUFACTURER_STRING);
 USBD_DESC_PRODUCT_DEFINE(zmk_usbd_product, CONFIG_ZMK_USB_PRODUCT_STRING);
 USBD_DESC_LANG_DEFINE(zmk_usbd_lang);
 IF_ENABLED(CONFIG_HWINFO, (USBD_DESC_SERIAL_NUMBER_DEFINE(zmk_usbd_serial)));
 
 USBD_DESC_CONFIG_DEFINE(fs_cfg_desc, "full speed config");
-USBD_DESC_CONFIG_DEFINE(hs_cfg_desc, "high speed config");
 
-static const uint8_t usb_attributes = (IS_ENABLED(CONFIG_ZMK_USB_SELF_POWERED) ?
-USB_SCD_SELF_POWERED : 0) |
-(IS_ENABLED(CONFIG_ZMK_USB_REMOTE_WAKEUP) ?
-USB_SCD_REMOTE_WAKEUP : 0);
+USBD_CONFIGURATION_DEFINE(zmk_usbd_fs_cfg, USB_ATTRIBUTES, CONFIG_ZMK_USB_MAX_POWER, &fs_cfg_desc);
 
-USBD_CONFIGURATION_DEFINE(zmk_usbd_fs_cfg, usb_attributes, CONFIG_ZMK_USB_MAX_POWER, &fs_cfg_desc);
 #if IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
-USBD_CONFIGURATION_DEFINE(zmk_usbd_hs_cfg, usb_attributes, CONFIG_ZMK_USB_MAX_POWER, &hs_cfg_desc);
+USBD_CONFIGURATION_DEFINE(zmk_usbd_hs_cfg, USB_ATTRIBUTES, CONFIG_ZMK_USB_MAX_POWER, &hs_cfg_desc);
+USBD_DESC_CONFIG_DEFINE(hs_cfg_desc, "high speed config");
 #endif // IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
+
+static enum zmk_usb_status usb_status = ZMK_USB_STATUS_DISCONNECTED;
 
 static void raise_usb_status_changed_event(struct k_work *_work) {
     raise_zmk_usb_conn_state_changed(
@@ -98,24 +97,24 @@ static int zmk_usb_init(void) {
 
     ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_lang);
     if (ret < 0) {
-        LOG_ERR("unable to add language to descriptor", ret);
+        LOG_ERR("unable to add language to descriptor, error %d", ret);
         return ret;
     }
     ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_mfr);
     if (ret < 0) {
-        LOG_ERR("unable to add manufacturer to descriptor", ret);
+        LOG_ERR("unable to add manufacturer to descriptor, error %d", ret);
         return ret;
     }
     ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_product);
     if (ret < 0) {
-        LOG_ERR("unable to add product to descriptor", ret);
+        LOG_ERR("unable to add product to descriptor, error %d", ret);
         return ret;
     }
 
 #if IS_ENABLED(CONFIG_HWINFO)
     ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_serial);
     if (ret < 0) {
-        LOG_ERR("unable to add serial number to descriptor", ret);
+        LOG_ERR("unable to add serial number to descriptor, error %d", ret);
         return ret;
     }
 #endif // IS_ENABLED(CONFIG_HWINFO)
@@ -124,7 +123,7 @@ static int zmk_usb_init(void) {
     if (usbd_caps_speed(&zmk_usbd) == USBD_SPEED_HS) {
         ret = add_configuration(USBD_SPEED_HS, &zmk_usbd_hs_cfg);
         if (ret < 0) {
-            LOG_ERR("unable to add high speed config", ret)
+            LOG_ERR("unable to add high speed config, error %d", ret)
             return ret;
         }
     }
@@ -132,17 +131,17 @@ static int zmk_usb_init(void) {
 
     ret = add_configuration(USBD_SPEED_FS, &zmk_usbd_fs_cfg);
     if (ret < 0) {
-        LOG_ERR("unable to add full speed config", ret);
+        LOG_ERR("unable to add full speed config, error %d", ret);
         return ret;
     }
     ret = usbd_msg_register_cb(&zmk_usbd, zmk_usbd_msg_cb);
     if (ret < 0) {
-        LOG_ERR("unable to register USB message callback", ret);
+        LOG_ERR("unable to register USB message callback, error %d", ret);
         return ret;
     }
     ret = usbd_init(&zmk_usbd);
     if (ret < 0) {
-        LOG_ERR("failed to initialize USB device", ret);
+        LOG_ERR("failed to initialize USB device, error %d", ret);
         return ret;
     }
 
@@ -151,7 +150,7 @@ static int zmk_usb_init(void) {
     if (!usbd_can_detect_vbus(&zmk_usbd)) {
         ret = usbd_enable(&zmk_usbd);
         if (ret < 0) {
-            LOG_ERR("failed to enable USB device", ret);
+            LOG_ERR("failed to enable USB device, error %d", ret);
             return ret;
         }
     }

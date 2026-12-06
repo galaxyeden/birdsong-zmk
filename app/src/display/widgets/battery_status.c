@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -21,9 +21,9 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 struct battery_status_state {
     uint8_t level;
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+#if IS_ENABLED(CONFIG_USB_DEVICE_STACK_NEXT)
     bool usb_present;
-#endif
+#endif // IS_ENABLED(CONFIG_USB_DEVICE_STACK_NEXT)
 };
 
 static void set_battery_symbol(lv_obj_t *label, struct battery_status_state state) {

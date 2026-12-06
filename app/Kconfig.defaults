@@ -107,7 +107,7 @@ endif # ZMK_BACKLIGHT
 
 # Ext_power
 config ZMK_EXT_POWER
-    default y if
+    default n
 
 # Battery
 config ZMK_BATTERY_REPORT_INTERVAL

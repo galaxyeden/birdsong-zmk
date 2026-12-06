@@ -4,13 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <zephyr/device.h>
-#include <zephyr/init.h>
+#include <string.h>
 
+#include <zephyr/device.h>
+#include <zephyr/drivers/usb/usb_buf.h>
+#include <zephyr/init.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/usb/usbd.h>
+#include <zephyr/usb/class/hid.h>
 #include <zephyr/usb/class/usbd_hid.h>
 
 #include <zmk/usb.h>
+#include <zmk/usb_hid.h>
 #include <zmk/hid.h>
 #include <zmk/keymap.h>
 
@@ -28,6 +34,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 BUILD_ASSERT(DT_HAS_CHOSEN(zmk_usb_hid_device), "A zmk,usb-hid-device chosen node must be declared");
 #define DT_HID_CHOSEN DT_CHOSEN(zmk_usb_hid_device)
+
+BUILD_ASSERT(CONFIG_ZMK_USB_HID_INIT_PRIORITY < CONFIG_ZMK_USB_INIT_PRIORITY,
+             "USB HID device init must run before USB init");
 
 static const struct device *hid_dev;
 

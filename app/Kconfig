@@ -111,6 +111,7 @@ config ZMK_USB
 config ZMK_USB_BOOT
     bool "USB Boot Protocol Support"
     depends on ZMK_USB
+    default y
 
 config USB_DEVICE_INITIALIZE_AT_BOOT
     default n
@@ -333,7 +334,7 @@ config ZMK_RGB_UNDERGLOW_AUTO_OFF_IDLE
 
 config ZMK_RGB_UNDERGLOW_AUTO_OFF_USB
     bool "Turn off RGB underglow when USB is disconnected"
-    depends on USB_DEVICE_STACK
+    depends on USB_DEVICE_STACK_NEXT
 
 endif # ZMK_RGB_UNDERGLOW
 
@@ -564,7 +565,7 @@ config ZMK_USB_LOGGING
     select LOG
     select USB
     select USB_DEVICE_STACK_NEXT
-    select USBD_CDC_ACM
+    select USBD_CDC_ACM_CLASS
     select SERIAL
     select CONSOLE
     select UART_INTERRUPT_DRIVEN
