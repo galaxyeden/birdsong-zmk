@@ -6,8 +6,33 @@ set(ZEPHYR_BOARD_ALIASES "boards/aliases.cmake")
 set(ZEPHYR_EXTRA_MODULES "${ZMK_EXTRA_MODULES};${CMAKE_CURRENT_SOURCE_DIR}/module;${CMAKE_CURRENT_SOURCE_DIR}/keymap-module")
 set(SNIPPET_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 
-# Find Zephyr. This also loads Zephyr's build system.
-find_package(Zephyr REQUIRED HINTS ../zephyr)
+# Find Zephyr in phases so custom keymap devicetree files can be added
+find_package(Zephyr REQUIRED COMPONENTS zephyr_default:shields HINTS ../zephyr)
+
+# ZMK customizations
+foreach(root ${BOARD_ROOT})
+  if (EXISTS ${root}/boards/post_boards_shields.cmake)
+    include(${root}/boards/post_boards_shields.cmake)
+  endif()
+endforeach()
+
+# Resuming contents of zephyr/cmake/modules/zephyr_default.cmake
+list(FIND zephyr_cmake_modules shields zmk_shields_module_index)
+math(EXPR zmk_shields_module_index "${zmk_shields_module_index} + 1")
+list(SUBLIST zephyr_cmake_modules ${zmk_shields_module_index} -1 zmk_remaining_zephyr_modules)
+foreach(module IN LISTS zmk_remaining_zephyr_modules)
+  string(CONFIGURE "${module}" module)
+  string(CONFIGURE "${module}" module)
+  include(${module})
+
+  if(NOT "${module}" MATCHES ";")
+    if(COMMAND ${module}_init)
+      cmake_language(CALL ${module}_init)
+    endif()
+  endif()
+endforeach()
+include(kernel)
+
 project(zmk)
 
 zephyr_linker_sources(SECTIONS include/linker/zmk-behaviors.ld)

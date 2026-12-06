@@ -41,7 +41,7 @@ static const struct device *const hid_dev = DEVICE_DT_GET(DT_HID_CHOSEN);
 
 static K_SEM_DEFINE(hid_sem, 1, 1);
 
-UDC_STATIC_BUF_DEFINE(report_buf, ZMK_USB_HID_REPORT_SIZE);
+UDC_STATIC_BUF_DEFINE(report_buf, HID_IN_REPORT_SIZE);
 
 static void input_report_done_cb(const struct device *dev, const uint8_t *const report) {
     k_sem_give(&hid_sem);
@@ -228,7 +228,7 @@ static int zmk_usb_hid_send_report(const uint8_t *report, size_t len) {
             return -ENODEV;
     }
 
-    if (len > ZMK_USB_HID_REPORT_SIZE) {
+    if (len > HID_IN_REPORT_SIZE) {
         return -EMSGSIZE;
     }
 

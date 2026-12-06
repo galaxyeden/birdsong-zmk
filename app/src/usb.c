@@ -78,20 +78,6 @@ static void set_usb_status(enum zmk_usb_status status) {
     k_work_submit(&usb_status_notifier_work);
 }
 
-#if HID_MODE_KEYBOARD
-    if (status == USB_DC_RESET) {
-        zmk_usb_hid_set_protocol(HID_PROTOCOL_REPORT);
-    }
-#endif // HID_MODE_KEYBOARD
-    usb_status = status;
-    if (zmk_usb_get_conn_state() == ZMK_USB_CONN_HID) {
-        is_configured |= usb_status == USB_DC_CONFIGURED;
-    } else {
-        is_configured = false;
-    }
-    k_work_submit(&usb_status_notifier_work);
-};
-
 static void zmk_usbd_msg_cb(struct usbd_context *const ctx, const struct usbd_msg *msg) {
     LOG_DBG("USB msg: %s", usbd_msg_type_string(msg->type));
 
