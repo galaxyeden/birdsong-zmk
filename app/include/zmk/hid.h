@@ -385,13 +385,13 @@ zmk_hid_boot_report_t *zmk_hid_get_boot_report();
 #endif // HID_MODE_KEYBOARD
 
 // check that reports will fit inside the report size defined by the devicetree
-BUILD_ASSERT(sizeof(struct zmk_hid_keyboard_report) <= USB_HID_IN_REPORT_SIZE,
+BUILD_ASSERT(sizeof(struct zmk_hid_keyboard_report) <= HID_IN_REPORT_SIZE,
              "HID in-report-size less than keyboard report size");
-BUILD_ASSERT(sizeof(struct zmk_hid_consumer_report) <= USB_HID_IN_REPORT_SIZE,
+BUILD_ASSERT(sizeof(struct zmk_hid_consumer_report) <= HID_IN_REPORT_SIZE,
              "HID in-report-size less than consumer report size");
 
 #if IS_ENABLED(CONFIG_ZMK_POINTING)
 struct zmk_hid_mouse_report *zmk_hid_get_mouse_report();
-BUILD_ASSERT(sizeof(struct zmk_hid_mouse_report) <= USB_HID_IN_REPORT_SIZE,
+BUILD_ASSERT(sizeof(struct zmk_hid_mouse_report) <= HID_IN_REPORT_SIZE,
              "HID in-report-size less than mouse report size");
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
