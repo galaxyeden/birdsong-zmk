@@ -31,7 +31,7 @@ USBD_DEVICE_DEFINE(zmk_usbd, ZMK_USB_HID_DEV, CONFIG_ZMK_USB_VID, CONFIG_ZMK_USB
 USBD_DESC_MANUFACTURER_DEFINE(zmk_usbd_mfr, CONFIG_ZMK_USB_MANUFACTURER_STRING);
 USBD_DESC_PRODUCT_DEFINE(zmk_usbd_product, CONFIG_ZMK_USB_PRODUCT_STRING);
 USBD_DESC_LANG_DEFINE(zmk_usbd_lang);
-IF_ENABLED(CONFIG_HWINFO, (USBD_DESC_SERIAL_NUMBER_DEFINE(zmk_usbd_sn)));
+IF_ENABLED(CONFIG_HWINFO, (USBD_DESC_SERIAL_NUMBER_DEFINE(zmk_usbd_serial)));
 
 USBD_DESC_CONFIG_DEFINE(fs_cfg_desc, "full speed config");
 USBD_DESC_CONFIG_DEFINE(hs_cfg_desc, "high speed config");
@@ -42,9 +42,9 @@ USB_SCD_SELF_POWERED : 0) |
 USB_SCD_REMOTE_WAKEUP : 0);
 
 USBD_CONFIGURATION_DEFINE(zmk_usbd_fs_cfg, usb_attributes, CONFIG_ZMK_USB_MAX_POWER, &fs_cfg_desc);
-#if USBD_SUPPORTS_HIGH_SPEED
+#if IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
 USBD_CONFIGURATION_DEFINE(zmk_usbd_hs_cfg, usb_attributes, CONFIG_ZMK_USB_MAX_POWER, &hs_cfg_desc);
-#endif
+#endif // IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
 
 static void raise_usb_status_changed_event(struct k_work *_work) {
     raise_zmk_usb_conn_state_changed(
@@ -70,9 +70,7 @@ enum zmk_usb_conn_state zmk_usb_get_conn_state(void) {
     }
 }
 
-bool zmk_usb_is_hid_ready(void) {
-    return zmk_usb_get_conn_state() == ZMK_USB_CONN_HID && is_configured;
-}
+bool zmk_usb_is_hid_ready(void) { return usb_status == ZMK_USB_STATUS_CONFIGURED; }
 
 void usb_status_cb(enum usb_dc_status_code status, const uint8_t *params) {
     // Start-of-frame events are too frequent and noisy to notify, and they're
@@ -96,16 +94,69 @@ void usb_status_cb(enum usb_dc_status_code status, const uint8_t *params) {
 };
 
 static int zmk_usb_init(void) {
-    int usb_enable_ret;
+    int ret;
 
-    usb_enable_ret = usb_enable(usb_status_cb);
-
-    if (usb_enable_ret != 0) {
-        LOG_ERR("Unable to enable USB");
-        return -EINVAL;
+    ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_lang);
+    if (ret < 0) {
+        LOG_ERR("unable to add language to descriptor", ret);
+        return ret;
+    }
+    ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_mfr);
+    if (ret < 0) {
+        LOG_ERR("unable to add manufacturer to descriptor", ret);
+        return ret;
+    }
+    ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_product);
+    if (ret < 0) {
+        LOG_ERR("unable to add product to descriptor", ret);
+        return ret;
     }
 
-    return 0;
+#if IS_ENABLED(CONFIG_HWINFO)
+    ret = usbd_add_descriptor(&zmk_usbd, &zmk_usbd_serial);
+    if (ret < 0) {
+        LOG_ERR("unable to add serial number to descriptor", ret);
+        return ret;
+    }
+#endif // IS_ENABLED(CONFIG_HWINFO)
+
+#if IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
+    if (usbd_caps_speed(&zmk_usbd) == USBD_SPEED_HS) {
+        ret = add_configuration(USBD_SPEED_HS, &zmk_usbd_hs_cfg);
+        if (ret < 0) {
+            LOG_ERR("unable to add high speed config", ret)
+            return ret;
+        }
+    }
+#endif // IS_ENABLED(CONFIG_USBD_MAX_SPEED_HIGH)
+
+    ret = add_configuration(USBD_SPEED_FS, &zmk_usbd_fs_cfg);
+    if (ret < 0) {
+        LOG_ERR("unable to add full speed config", ret);
+        return ret;
+    }
+    ret = usbd_msg_register_cb(&zmk_usbd, zmk_usbd_msg_cb);
+    if (ret < 0) {
+        LOG_ERR("unable to register USB message callback", ret);
+        return ret;
+    }
+    ret = usbd_init(&zmk_usbd);
+    if (ret < 0) {
+        LOG_ERR("failed to initialize USB device", ret);
+        return ret;
+    }
+
+    // this step is needed when VBUS detection isn't possible – it may be worth disabling this to test VBUS
+    // detection in QA
+    if (!usbd_can_detect_vbus(&zmk_usbd)) {
+        ret = usbd_enable(&zmk_usbd);
+        if (ret < 0) {
+            LOG_ERR("failed to enable USB device", ret);
+            return ret;
+        }
+    }
+
+    return ret;
 }
 
 SYS_INIT(zmk_usb_init, APPLICATION, CONFIG_ZMK_USB_INIT_PRIORITY);
