@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Copyright (c) 2026 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
  */
@@ -57,6 +57,17 @@ enum advertising_type {
 
 #define ZMK_ADV_CONN_NAME                                                                          \
     BT_LE_ADV_PARAM(BT_LE_ADV_OPT_CONN, BT_GAP_ADV_FAST_INT_MIN_1, BT_GAP_ADV_FAST_INT_MAX_1, NULL)
+
+#if CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
+#define ZMK_ADV_CONN_NAME_SLOW                                                                     \
+    BT_LE_ADV_PARAM(BT_LE_ADV_OPT_CONN, CONFIG_ZMK_BLE_ADV_SLOW_INT_MIN,                          \
+                    CONFIG_ZMK_BLE_ADV_SLOW_INT_MAX, NULL)
+
+static bool adv_slow;
+
+static void adv_slow_callback(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(adv_slow_work, adv_slow_callback);
+#endif // CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
 
 static struct zmk_ble_profile profiles[ZMK_BLE_PROFILE_COUNT];
 static uint8_t active_profile;
@@ -199,13 +210,24 @@ static inline int checked_open_adv(void) {
         BT_DATA(BT_DATA_NAME_COMPLETE, name, strlen(name)),
     };
 
+#if CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
+    err = bt_le_adv_start(adv_slow ? ZMK_ADV_CONN_NAME_SLOW : ZMK_ADV_CONN_NAME, zmk_ble_ad,
+                          ARRAY_SIZE(zmk_ble_ad), sd, ARRAY_SIZE(sd));
+#else
     err =
         bt_le_adv_start(ZMK_ADV_CONN_NAME, zmk_ble_ad, ARRAY_SIZE(zmk_ble_ad), sd, ARRAY_SIZE(sd));
+#endif // CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
     if (err) {
         LOG_ERR("Advertising failed to start (err %d)", err);
         return err;
     }
     advertising_status = ZMK_ADV_CONN;
+
+#if CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
+    if (!adv_slow) {
+        k_work_reschedule(&adv_slow_work, K_SECONDS(CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT));
+    }
+#endif // CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
 
     return err;
 }
@@ -276,6 +298,34 @@ int update_advertising(void) {
 
 static void update_advertising_callback(struct k_work *work) { update_advertising(); }
 
+#if CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
+// after the fast advertising window, restart advertising at the slow interval
+static void adv_slow_callback(struct k_work *work) {
+    if (adv_slow || advertising_status != ZMK_ADV_CONN) {
+        return;
+    }
+
+    LOG_DBG("restarting advertising at ADV_SLOW_INT");
+    adv_slow = true;
+    if (checked_adv_stop() == 0) {
+        update_advertising();
+    }
+}
+#endif // CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
+
+// the next advertising start uses the fast interval again
+static void reset_fast_advertising(void) {
+#if CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
+    k_work_cancel_delayable(&adv_slow_work);
+    if (adv_slow) {
+        adv_slow = false;
+        if (advertising_status == ZMK_ADV_CONN) {
+            checked_adv_stop();
+        }
+    }
+#endif // CONFIG_ZMK_BLE_ADV_FAST_TIMEOUT > 0
+}
+
 K_WORK_DEFINE(update_advertising_work, update_advertising_callback);
 
 static void clear_profile_bond(uint8_t profile) {
@@ -289,6 +339,7 @@ void zmk_ble_clear_bonds(void) {
     LOG_DBG("zmk_ble_clear_bonds()");
 
     clear_profile_bond(active_profile);
+    reset_fast_advertising();
     update_advertising();
 };
 
@@ -302,6 +353,7 @@ void zmk_ble_clear_all_bonds(void) {
 
     // Automatically switch to profile 0
     zmk_ble_prof_select(0);
+    reset_fast_advertising();
     update_advertising();
 };
 
@@ -352,6 +404,7 @@ int zmk_ble_prof_select(uint8_t index) {
     active_profile = index;
     ble_save_profile();
 
+    reset_fast_advertising();
     update_advertising();
 
     raise_profile_changed_event();
@@ -566,6 +619,7 @@ static void connected(struct bt_conn *conn, uint8_t err) {
 
     bt_addr_le_to_str(bt_conn_get_dst(conn), addr, sizeof(addr));
     advertising_status = ZMK_ADV_NONE;
+    reset_fast_advertising();
 
     if (err) {
         LOG_WRN("Failed to connect to %s (%u)", addr, err);

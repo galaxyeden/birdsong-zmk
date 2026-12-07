@@ -183,6 +183,39 @@ config BT_SMP_ALLOW_UNAUTH_OVERWRITE
 config BT_CTLR_PHY_2M
     default n if ZMK_BLE_EXPERIMENTAL_CONN
 
+config ZMK_BLE_ADV_FAST_TIMEOUT
+    int "Seconds of fast advertisement rate"
+    default 30
+    help
+      Sets a number of seconds to advertise at a higher interval when advertising starts
+      and reduce radio activity. Set to 0 to always advertise at the fast interval.
+
+config ZMK_BLE_ADV_SLOW_INT_MIN
+    int "Slow advertising minimum interval, in 0.625 ms units"
+    depends on ZMK_BLE_ADV_FAST_TIMEOUT > 0
+    range 32 16384
+    default 512
+    help
+      Minimum interval when advertising is slowed down while disconnected.
+
+config ZMK_BLE_ADV_SLOW_INT_MAX
+    int "Slow advertising maximum interval, in 0.625 ms units"
+    depends on ZMK_BLE_ADV_FAST_TIMEOUT > 0
+    range ZMK_BLE_ADV_SLOW_INT_MIN 16384
+    default 1024
+    help
+      Maximum interval when advertising is slowed down while disconnected.
+
+config ZMK_BLE_NRF53_NET_WATCHDOG
+    bool "Reboot when the nRF5340 network core crashes"
+    depends on SOC_NRF5340_CPUAPP && !BT_HCI_RAW
+    default y
+    select BT_HCI_VS_EVT_USER
+    select REBOOT
+    help
+      Reboot nRF5340 when CPUNET reports a crash. The CPUNET firmware needs
+      CONFIG_BT_HCI_VS_FATAL_ERROR enabled.
+
 config ZMK_BLE_THREAD_STACK_SIZE
     int "BLE notify thread stack size"
     default 768
