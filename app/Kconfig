@@ -111,8 +111,6 @@ config ZMK_USB
 config USB_DEVICE_INITIALIZE_AT_BOOT
     default n
 
-if ZMK_USB
-
 config ZMK_USB_VID
     hex "USB device Vendor ID"
     default 0x1d50
@@ -141,8 +139,6 @@ config ZMK_USB_SELF_POWERED
 config ZMK_USB_REMOTE_WAKEUP
     bool "set the remote wakeup flag"
     default y
-
-endif # ZMK_USB
 
 menuconfig ZMK_BLE
     bool "BLE (HID over GATT)"
@@ -225,7 +221,7 @@ config BT_PERIPHERAL_PREF_MAX_INT
     default 12
 
 config BT_PERIPHERAL_PREF_LATENCY
-    default 30
+    default 8
 
 config BT_PERIPHERAL_PREF_TIMEOUT
     default 400
