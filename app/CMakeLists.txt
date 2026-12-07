@@ -35,6 +35,24 @@ include(kernel)
 
 project(zmk)
 
+# This check prevents Nordic nRF headers from conflicting with keymap names
+if(CONFIG_SOC_FAMILY_NORDIC_NRF)
+  set(zmk_nrf_binding_includes ${DTS_INCLUDE_FILES})
+  list(FILTER zmk_nrf_binding_includes INCLUDE REGEX "/dt-bindings/.*\.h$")
+  list(FILTER zmk_nrf_binding_includes INCLUDE REGEX "^${ZEPHYR_BASE}/")
+  set(zmk_include_flag $<TARGET_PROPERTY:compiler,include_file>$<SEMICOLON>)
+  set(zmk_nrf_binding_opts "")
+  if(zmk_nrf_binding_includes)
+    set(zmk_nrf_binding_opts
+        "${zmk_include_flag}$<JOIN:${zmk_nrf_binding_includes},;${zmk_include_flag}>")
+  endif()
+  set_source_files_properties(
+    ${ZEPHYR_BASE}/soc/nordic/validate_binding_headers.c
+    DIRECTORY ${ZEPHYR_BASE}/soc/nordic
+    PROPERTIES COMPILE_OPTIONS "${zmk_nrf_binding_opts}"
+  )
+endif()
+
 zephyr_linker_sources(SECTIONS include/linker/zmk-behaviors.ld)
 zephyr_linker_sources(RODATA include/linker/zmk-events.ld)
 
