@@ -253,8 +253,7 @@ config BT_PERIPHERAL_PREF_MAX_INT
     default 12
 
 config BT_PERIPHERAL_PREF_LATENCY
-    default 8 if BT_STM32WBA
-    default 30
+    default 4
 
 config BT_PERIPHERAL_PREF_TIMEOUT
     default 400
