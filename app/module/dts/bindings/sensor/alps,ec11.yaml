@@ -3,6 +3,8 @@ description: |
 
 compatible: "alps,ec11"
 
+include: sensor-device.yaml
+
 properties:
   label:
     type: string
