@@ -180,9 +180,6 @@ config ZMK_BLE_PASSKEY_ENTRY
 config BT_SMP_ALLOW_UNAUTH_OVERWRITE
     imply ZMK_BLE_PASSKEY_ENTRY
 
-config BT_CTLR_PHY_2M
-    default n if ZMK_BLE_EXPERIMENTAL_CONN
-
 config ZMK_BLE_ADV_FAST_TIMEOUT
     int "Seconds of fast advertisement rate"
     default 30
@@ -218,11 +215,11 @@ config ZMK_BLE_NRF53_NET_WATCHDOG
 
 config ZMK_BLE_THREAD_STACK_SIZE
     int "BLE notify thread stack size"
-    default 768
+    default 1024
 
 config ZMK_BLE_THREAD_PRIORITY
     int "BLE notify thread priority"
-    default 5
+    default 4
 
 config ZMK_BLE_KEYBOARD_REPORT_QUEUE_SIZE
     int "Max number of keyboard HID reports to queue for sending over BLE"
