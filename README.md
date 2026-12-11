@@ -1,7 +1,7 @@
 # Zephyr™ Mechanical Keyboard (ZMK) Firmware
 
-## note – birdsong fork
-This branch is intended for specific devices supported by the birdsong project so that ZMK can be used on them, and probably won't work with _your_ keyboard!
+## note – birdsong-specific fork
+This branch is intended for specific devices supported by the birdsong project so that ZMK can be used on them, and probably won't work with _your_ keyboard! This is built on a much newer Zephyr than upstream ZMK and the source code has drifted substantially, and has received limited to no testing outside of the birdsong project's two devices – and not all features have been adapted to work with this fork, only ones our keyboards need.
 
 [![Discord](https://img.shields.io/discord/719497620560543766)](https://zmk.dev/community/discord/invite)
 [![Build](https://github.com/zmkfirmware/zmk/workflows/Build/badge.svg)](https://github.com/zmkfirmware/zmk/actions)
